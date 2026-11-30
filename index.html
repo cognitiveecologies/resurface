@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#14161a" />
+    <meta name="description" content="Active recall for things you have already read — spaced repetition, thematic resurfacing, and coaching on how you say it out loud." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Resurface" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+    <title>Resurface</title>
+    <link rel="preload" as="image" href="/splash.jpg?v=1" />
+    <script>
+      /*
+       * Launch screen. Runs before anything else so it can decide, before first
+       * paint, whether to show at all: once per window session, so a reload or
+       * a hot-module refresh does not replay it, but closing the app and
+       * opening it again does.
+       */
+      (function () {
+        var KEY = 'resurface.splash.v1';
+        var root = document.documentElement;
+        try {
+          if (sessionStorage.getItem(KEY)) { root.classList.add('no-splash'); return; }
+          sessionStorage.setItem(KEY, '1');
+        } catch (e) { /* storage blocked: just show it every time */ }
+
+        var HOLD = 3000; // how long the picture stays fully up
+        var FADE = 750;  // matches the CSS transition below
+
+        function start() {
+          var el = document.getElementById('splash');
+          if (!el) return;
+          var leaving = false;
+
+          function leave() {
+            if (leaving) return;
+            leaving = true;
+            window.removeEventListener('keydown', onKey, true);
+            el.classList.add('is-leaving');
+            setTimeout(function () { el.remove(); }, FADE);
+          }
+          // Any key or click skips it. The key is swallowed so it cannot also
+          // land on the app underneath — Enter would otherwise submit a drill
+          // answer the person never saw.
+          // stopImmediatePropagation, not stopPropagation: the drill's own key
+          // handler may also be a listener on window, and stopPropagation would
+          // leave it running.
+          function onKey(e) { e.stopImmediatePropagation(); e.stopPropagation(); e.preventDefault(); leave(); }
+          window.addEventListener('keydown', onKey, true);
+          el.addEventListener('click', leave);
+
+          // Start the clock when the picture is actually on screen, not when
+          // the page loaded, so a slow first paint does not eat the seconds.
+          var began = false;
+          function begin() {
+            if (began) return;
+            began = true;
+            setTimeout(leave, HOLD);
+          }
+          var img = new Image();
+          img.onload = img.onerror = begin;
+          img.src = '/splash.jpg?v=1';
+          setTimeout(begin, 1500); // never wait longer than this for it
+        }
+
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+        else start();
+      })();
+    </script>
+    <style>
+      /* Kept inline so it applies before the app stylesheet arrives. */
+      html.no-splash #splash { display: none; }
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        overflow: hidden;
+        background: #14161a;
+        cursor: pointer;
+        opacity: 1;
+        transition: opacity 750ms ease;
+      }
+      #splash.is-leaving { opacity: 0; pointer-events: none; }
+      /* Static on purpose — no zoom or drift. The only movement is the fade out. */
+      #splash .splash__art {
+        position: absolute;
+        inset: 0;
+        background: #14161a url('/splash.jpg?v=1') center / cover no-repeat;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #splash { transition-duration: 200ms; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="splash" role="img" aria-label="Resurface"><div class="splash__art"></div></div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
